@@ -19,13 +19,14 @@ package main
 import (
 	"context"
 
-	"github.com/gethuman-sh/human/internal/daemon"
+	client "github.com/gethuman-sh/human-daemon-client"
 )
 
 // App is the Go backend bound into the webview via options.App.Bind. Every
 // method here is callable from the TypeScript frontend. The app talks ONLY to
-// the daemon client (daemon.GetTrackerIssues / daemon.BoardTransition /
-// daemon.Subscribe) — never directly to a tracker or forge — so all credential
+// the public daemon-client contract (client.GetTrackerIssues /
+// client.BoardTransition / client.Subscribe / client.DockerAvailable) — never
+// directly to a tracker, forge, or internal/* package — so all credential
 // handling, role resolution and the destructive-confirm bypass stay in the
 // daemon, exactly as the TUI does it.
 type App struct {
@@ -68,17 +69,22 @@ type BoardData struct {
 // error is surfaced to the frontend rather than dropped, so the user sees a
 // banner instead of an empty board.
 func (a *App) Cards() (BoardData, error) {
-	info, err := daemon.ReadInfo()
+	info, err := client.ReadInfo()
 	if err != nil {
 		return BoardData{}, err
 	}
 
-	results, err := daemon.GetTrackerIssues(info.Addr, info.Token)
+	results, err := client.GetTrackerIssues(info.Addr, info.Token)
 	if err != nil {
 		return BoardData{}, err
 	}
 
-	data := BoardData{DockerAvailable: dockerAvailable()}
+	// Resolve Docker availability through the daemon rather than constructing a
+	// Docker client here, so the GUI depends only on the contract. A probe error
+	// defaults to unavailable and does NOT fail the board (fail-soft, matching
+	// the old in-GUI behavior).
+	available, _ := client.DockerAvailable(info.Addr, info.Token)
+	data := BoardData{DockerAvailable: available}
 	pm, ok := firstPMResult(results)
 	if !ok {
 		// No PM-role tracker configured yet: render five empty columns rather
@@ -91,14 +97,14 @@ func (a *App) Cards() (BoardData, error) {
 
 	for _, issue := range pm.Issues {
 		card := pm.BoardCards[issue.Key]
-		if card.Stage == daemon.BoardHidden {
+		if card.Stage == client.BoardHidden {
 			// Closed PM ticket that never entered the pipeline — not shown.
 			continue
 		}
 		stage := card.Stage
 		if stage == "" {
 			// Defensive: a PM issue with no derived card sits in Backlog.
-			stage = daemon.BoardBacklog
+			stage = client.BoardBacklog
 		}
 		data.Cards = append(data.Cards, Card{
 			Key:            issue.Key,
@@ -120,15 +126,15 @@ func (a *App) Cards() (BoardData, error) {
 // from live comments and enforces forward-only/gated rules, so an out-of-date
 // optimistic move in the UI is corrected on the next Cards() reconcile.
 func (a *App) Transition(pmKey, pmTitle, from, to string) error {
-	info, err := daemon.ReadInfo()
+	info, err := client.ReadInfo()
 	if err != nil {
 		return err
 	}
-	return daemon.BoardTransition(info.Addr, info.Token, daemon.BoardTransitionRequest{
+	return client.BoardTransition(info.Addr, info.Token, client.BoardTransitionRequest{
 		PMKey:   pmKey,
 		PMTitle: pmTitle,
-		From:    daemon.BoardStage(from),
-		To:      daemon.BoardStage(to),
+		From:    client.BoardStage(from),
+		To:      client.BoardStage(to),
 	})
 }
 
@@ -136,11 +142,11 @@ func (a *App) Transition(pmKey, pmTitle, from, to string) error {
 // PM project; selecting by role (not key prefix) mirrors the daemon's own
 // role-based resolution and avoids the name-collision mis-routing described in
 // AD-4.
-func firstPMResult(results []daemon.TrackerIssuesResult) (daemon.TrackerIssuesResult, bool) {
+func firstPMResult(results []client.TrackerIssuesResult) (client.TrackerIssuesResult, bool) {
 	for _, r := range results {
 		if r.TrackerRole == "pm" {
 			return r, true
 		}
 	}
-	return daemon.TrackerIssuesResult{}, false
+	return client.TrackerIssuesResult{}, false
 }

@@ -7,8 +7,7 @@ import (
 	"embed"
 	"time"
 
-	"github.com/gethuman-sh/human/internal/daemon"
-	"github.com/gethuman-sh/human/internal/devcontainer"
+	client "github.com/gethuman-sh/human-daemon-client"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
@@ -61,12 +60,12 @@ func (a *App) subscribe(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		info, err := daemon.ReadInfo()
+		info, err := client.ReadInfo()
 		if err != nil {
 			a.backoff(ctx)
 			continue
 		}
-		events, cancel, err := daemon.Subscribe(info.Addr, info.Token)
+		events, cancel, err := client.Subscribe(info.Addr, info.Token)
 		if err != nil {
 			a.backoff(ctx)
 			continue
@@ -81,7 +80,7 @@ func (a *App) subscribe(ctx context.Context) {
 
 // drain forwards subscribe events to the frontend until the stream closes or the
 // app shuts down.
-func (a *App) drain(ctx context.Context, events <-chan daemon.SubscribeEvent) {
+func (a *App) drain(ctx context.Context, events <-chan client.SubscribeEvent) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -102,23 +101,4 @@ func (a *App) backoff(ctx context.Context) {
 	case <-ctx.Done():
 	case <-time.After(2 * time.Second):
 	}
-}
-
-// dockerAvailable reports whether a Docker engine is reachable. The frontend
-// uses this to disable the agent-launching drop targets (planning, impl,
-// verification) with a tooltip while leaving the Done drop zone enabled, since
-// Done only pushes a branch and opens a PR.
-func dockerAvailable() bool {
-	dc, err := devcontainer.NewDockerClient()
-	if err != nil {
-		return false
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	// A cheap round-trip to the engine: listing images fails fast when the
-	// daemon socket is absent or the engine is stopped.
-	if _, err := dc.ImageList(ctx, devcontainer.ImageListOptions{}); err != nil {
-		return false
-	}
-	return true
 }
