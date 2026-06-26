@@ -23,15 +23,16 @@ re-derives a stage.
 - `main.go` — Wails bootstrap and the daemon subscription bridge.
 - `frontend/` — the HTML/TS board. `src/board.ts` is the typed source; `dist/` is the checked-in built output that `//go:embed all:frontend/dist` ships, so the app runs without a separate npm build. `npm run build` regenerates `dist/`.
 
-The whole Go package is behind the `desktop` build tag (cgo webview backend), so
-`make build` / `make check` on a plain toolchain never touch it.
+The Go backend is a cgo webview build, so it is produced only via `wails build`
+(`make build`) on a native runner per OS — never a plain `go build` (see
+[docs/desktop-app.md](docs/desktop-app.md)).
 
 ## Build
 
-See [docs/desktop-app.md](../docs/desktop-app.md). In short:
+See [docs/desktop-app.md](docs/desktop-app.md). In short:
 
 ```bash
-make desktop-deps   # pinned Wails CLI
-make desktop        # build for the current OS (cannot cross-compile)
-make desktop-dev    # live-reload dev loop
+make deps    # pinned Wails CLI
+make build   # build for the current OS (cannot cross-compile)
+make dev     # live-reload dev loop
 ```

@@ -1,5 +1,3 @@
-//go:build wailsapp
-
 package main
 
 import (
@@ -20,11 +18,11 @@ var assets embed.FS
 func main() {
 	app := NewApp()
 
-	// REGRESSION GUARD: this app must be built with `wails build` (make desktop)
-	// — NOT `go build ./desktop/`. Wails' main() requires the build tags that
-	// only `wails build`/`wails dev` inject; a plain `go build` links but the app
-	// fails at startup. A green `go build`/`go vet ./desktop/...` is therefore
-	// NOT evidence the app runs. See docs/desktop-app.md.
+	// REGRESSION GUARD: this app must be built with `wails build` (make build)
+	// — NOT a plain `go build`. Wails' main() requires the build tags that only
+	// `wails build`/`wails dev` inject; a plain `go build` links but the app
+	// fails at startup. A green `go build`/`go vet ./...` is therefore NOT
+	// evidence the app runs. See docs/desktop-app.md.
 	err := wails.Run(&options.App{
 		Title:  "human — workflow board",
 		Width:  1280,

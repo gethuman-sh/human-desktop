@@ -1,19 +1,8 @@
-//go:build wailsapp
-
 // Package main implements the workflow-board desktop app (Wails v2).
 //
-// The whole file set is guarded by the `wailsapp` build tag because Wails is a
-// cgo backend (webkit2gtk / WebView2 / Obj-C) that cannot compile on a plain
-// toolchain without the native webview headers. The tag keeps `go vet ./...`,
-// `go list ./...` and the existing CI Linux build green — the desktop binary is
-// produced only via `wails build` on the 3-runner matrix (see Makefile +
-// .github/workflows/desktop.yml).
-//
-// The tag is deliberately NOT named `desktop`: Wails reserves `desktop` as its
-// own output-mode tag and strips it before the host-side binding-generation
-// build, which would hide every file here and break `wails build`. A neutral
-// tag survives both the binding pass and the final compile, while Wails still
-// adds `desktop` itself for the cgo backend selection.
+// The desktop binary is a cgo backend (webkit2gtk / WebView2 / Obj-C) produced
+// via `wails build` on a 3-runner matrix; it cannot compile on a plain toolchain
+// without the native webview headers (see Makefile + .github/workflows/desktop.yml).
 package main
 
 import (

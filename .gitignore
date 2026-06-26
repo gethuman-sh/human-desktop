@@ -1,0 +1,9 @@
+# Wails build output (per-OS bundles).
+/build/bin/
+
+# Frontend npm install tree (dist/ is checked in and embedded).
+/frontend/node_modules/
+
+# Local go.work override written by `make dev-workspace`.
+/go.work
+/go.work.sum
