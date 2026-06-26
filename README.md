@@ -19,7 +19,7 @@ re-derives a stage.
 
 ## Architecture
 
-- `app.go` — the Go backend bound into the webview. It talks ONLY to the daemon client (`daemon.GetTrackerIssues` / `daemon.BoardTransition` / `daemon.Subscribe`); credential handling, PM-role resolution and the destructive-confirm bypass all live in the daemon.
+- `app.go` — the Go backend bound into the webview. It talks ONLY to the public [`human-daemon-client`](https://github.com/gethuman-sh/human-daemon-client) contract module (`client.GetTrackerIssues` / `client.BoardTransition` / `client.Subscribe` / `client.DockerAvailable`) and imports **no** `internal/*` package; credential handling, PM-role resolution, the destructive-confirm bypass and Docker-availability all live in the daemon.
 - `main.go` — Wails bootstrap and the daemon subscription bridge.
 - `frontend/` — the HTML/TS board. `src/board.ts` is the typed source; `dist/` is the checked-in built output that `//go:embed all:frontend/dist` ships, so the app runs without a separate npm build. `npm run build` regenerates `dist/`.
 
